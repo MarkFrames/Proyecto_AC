@@ -42,6 +42,7 @@ double dist_pal(float *pal1, float *pal2){
         denX += distX * distX; //denominadorX
         denY += distY * distY; //denominadorY
     }
+    if (denX == 0.0 || denY == 0.0) return 0.5;
 
     pearson = num/(sqrt(denX)*sqrt(denY));
     pearson_correlation = (pearson + 1.0)/2.0; //rango 0-1
