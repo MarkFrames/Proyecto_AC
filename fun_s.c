@@ -145,11 +145,62 @@ double validacion (float pal[][DIMENSIONES], struct cluster *grupos, float cent[
                  area     informaci�n sobre las areas (EMAX x TEMAS)
        Salida:   dist_area an�lisis de las areas: medianas m�ximas y m�nimas, y sus grupos
 ******************************************************************************************/
+
+int cmp_float(const void *a, const void *b) {
+    float fa = *(const float *)a;
+    float fb = *(const float *)b;
+    return (fa > fb) - (fa < fb);
+}
 void analizar_areas (struct cluster *grupos, float area[][TEMAS], struct analisis *dist_area){
   // POR HACER
   // Procesar la informaci�n de las areas UNESCO entre los miembros de cada grupo:
   //   Mediana de las medidas de pertenencia a cada �rea UNESCO.
   //   Para cada c�digo UNESCO, encontrar las medianas m�xima y m�nima, e identificar el grupo correspondiente.
+    
+    int t, k, i;
+
+    for (t = 0; t < TEMAS; t++) {
+        float max_val = -1.0f;
+        float min_val = 2.0f;
+        int max_grupo = -1;
+        int min_grupo = -1;
+
+        for (k = 0; k < num_clusters; k++) {
+            int n_elem = grupos[k].num;
+            if (n_elem == 0) continue; // Evitar grupos vacíos
+
+            float *valores = (float *)malloc(n_elem * sizeof(float));
+
+            // Extraer los valores del tema 't' para todas las palabras del grupo 'k'
+            for (i = 0; i < n_elem; i++) {
+                int idx_palabra = grupos[k].elem[i];
+                valores[i] = area[idx_palabra][t];
+            }
+
+            // Ordenar los valores de menor a mayor
+            qsort(valores, n_elem, sizeof(float), cmp_float);
+
+            // Calcular la mediana según la especificación del enunciado (posición n_elem / 2)
+            float mediana = valores[n_elem / 2];
+            free(valores);
+
+            // Actualizar máximo y mínimo para el área 't'
+            if (mediana > max_val) {
+                max_val = mediana;
+                max_grupo = k;
+            }
+            if (mediana < min_val) {
+                min_val = mediana;
+                min_grupo = k;
+            }
+        }
+
+        // Guardar resultados en la estructura de salida
+        dist_area[t].mmax = max_val;
+        dist_area[t].grupo_max = max_grupo;
+        dist_area[t].mmin = min_val;
+        dist_area[t].grupo_min = min_grupo;
+    }
 }
 
 
