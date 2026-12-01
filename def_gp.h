@@ -1,9 +1,12 @@
 /*  Arquitectura de Computadores - Ingeniería Informática (Facultad de Informática - EHU)
     Laboratorio de OpenMP - PROYECTO
 
-    defineth.h
-    Constantes y estructuras de datos utilizadas en los archivos multzopal y funth
+    def_gp.h
+    Constantes y estructuras de datos utilizadas en los archivos grupopal_s.c y fun_s.c
 **********************************************************************************/
+
+#ifndef DEF_GP_H
+#define DEF_GP_H
 
 
 // Constantes
@@ -44,3 +47,5 @@ struct unesco {
     int linea;
     char nombre[32];
 };
+
+#endif // DEF_GP_H

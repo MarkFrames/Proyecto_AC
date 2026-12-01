@@ -5,12 +5,14 @@
     Rutinas utilizadas en el programa grupopal.c
 *****************************************************************************************/
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>      // DBL_MAX
 #include <string.h>
 
 #include "def_gp.h"   // definiciones de constantes y estructuras de datos
+#include "fun.h"      // prototipos: el compilador comprueba que coinciden con las definiciones
 
 
 /* 1 - Funci�n para calcular la distancia entre dos palabras
@@ -112,7 +114,6 @@ double validacion (float pal[][DIMENSIONES], struct cluster *grupos, float cent[
        Salida:   dist_area an�lisis de las areas: medianas m�ximas y m�nimas, y sus grupos
 ******************************************************************************************/
 void analizar_areas (struct cluster *grupos, float area[][TEMAS], struct analisis *dist_area){
-  // POR HACER
   // Procesar la informaci�n de las areas UNESCO entre los miembros de cada grupo:
   //   Mediana de las medidas de pertenencia a cada �rea UNESCO.
   //   Para cada c�digo UNESCO, encontrar las medianas m�xima y m�nima, e identificar el grupo correspondiente.
@@ -125,6 +126,10 @@ void analizar_areas (struct cluster *grupos, float area[][TEMAS], struct analisi
   for (k = 0; k < num_clusters; k++)
     if (grupos[k].num > n_max) n_max = grupos[k].num;
   valores = (float *) malloc((n_max > 0 ? n_max : 1) * sizeof(float));
+  if (valores == NULL) {
+    fprintf(stderr, "Error: no hay memoria en analizar_areas\n");
+    exit(-1);
+  }
 
   for (t = 0; t < TEMAS; t++) {
     dist_area[t].mmax = -FLT_MAX;  dist_area[t].grupo_max = -1;

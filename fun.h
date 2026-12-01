@@ -1,9 +1,14 @@
 /*  Arquitectura de Computadores - Ingeniería Informática (Facultad de Informática - EHU)
     Laboratorio de OpenMP - PROYECTO
 
-    funth.h
-    Prototipos de las funciones utilizadas en el archivo taldegen
+    fun.h
+    Prototipos de las funciones utilizadas en los archivos grupopal_s.c y fun_s.c
 *******************************************************************/
+
+#ifndef FUN_H
+#define FUN_H
+
+#include "def_gp.h"   // tipos y constantes usados en los prototipos
 
 extern void   inicializar_centroides
               	(float cent[][DIMENSIONES]);
@@ -49,3 +54,5 @@ extern void calcular_medoides(
 extern void inicializar_codigos_unesco(
 	struct unesco codigos_unesco[]
 );
+
+#endif // FUN_H
