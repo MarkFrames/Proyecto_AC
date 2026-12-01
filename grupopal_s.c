@@ -184,9 +184,9 @@ int main (int argc, char *argv[])
   // Escribir los resultados en el archivo res.out
   // ====================================================
 
-  f2 = fopen ("res.out", "w");
+  f2 = fopen ("vecpal_s.out", "w");
   if (f2 == NULL) {
-    printf ("Error al abrir el archivo res.out\n");
+    printf ("Error al abrir el archivo vecpal_s.out\n");
     exit (-1);
   }
 
@@ -242,7 +242,7 @@ int main (int argc, char *argv[])
   printf ("\n   T_areas:         %7.3f s", t_areas);
   printf ("\n   T_escritura:     %7.3f s", t_escritura);
   printf ("\n   ===============================");
-  printf ("\n   T_TOTAL:         %7.3f s\n\n", t_lectura + t_clasificacion + t_areas + t_escritura);
+  printf ("\n   T_TOTAL:         %7.3f s\n\n", t_lectura + t_clasificacion + t_med + t_areas + t_escritura);
 
   // Escribir algunos resultados en pantalla
   // ========================================
