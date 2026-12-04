@@ -1,14 +1,14 @@
 /*  Arquitectura de Computadores - Ingeniería Informática (Facultad de Informática - EHU)
     Laboratorio de OpenMP - PROYECTO
 
-    grupo_pal.c     VERSIÓN SECUENCIAL
+    grupopal_s.c     VERSIÓN SECUENCIAL
 
     Procesamiento de vectores de palabras para obtener información sobre areas de ciencia y tecnología.
     Clasificación de las palabras de la variable DIMENSIONES en «num_clusters» grupos, según las «distancias».
 
     Entrada: vecpal.dat  archivo que contiene vectores de palabras
              campos.dat         archivo con información sobre areas de ciencia y tecnología
-    Salida:  res.out     centroides, número de grupos, su tamaño y compacidad
+    Salida:  vecpal_s.out  centroides, número de grupos, su tamaño y compacidad
                                 información sobre las areas de ciencia y tecnología
 
     Compilar con el módulo fun_s.c; añadir la opción -lm
@@ -77,7 +77,7 @@ int main (int argc, char *argv[])
   }
 
   num_pal = EMAX;
-  if (argc == 4) num_pal = atoi (argv[3]);  // 4.º parámetro = número de palabras que se deben procesar
+  if (argc == 4) num_pal = atoi (argv[3]);  // 3.er argumento (argv[3]) = número de palabras que se deben procesar
   num_pal = num_pal > EMAX ? EMAX : num_pal;
 
   for (i=0; i<num_pal; i++){
@@ -89,7 +89,7 @@ int main (int argc, char *argv[])
   }
   fclose (f1);
 
-  // Información sobre las areas (ztalor) >> area[i][j]
+  // Información sobre las areas >> area[i][j]
   f1 = fopen (argv[2], "r");
   if (f1 == NULL) {
     printf ("Error al abrir el archivo %s\n", argv[2]);
@@ -123,12 +123,12 @@ int main (int argc, char *argv[])
     while ((fin == 0) && (iter < ITMAX))
     {
       // Calcular el grupo más cercano
-      /** COMPLETAR en el archivo funth_s.c **/
+      /** Implementado en fun_s.c **/
       grupo_cercano (num_pal, pal, cent, grupo);
 
       // Calcular los nuevos centroides de los grupos: la media de cada dimensión de sus miembros
       // Si el cambio en los centroides es menor que DELTA1, establecer fin = 1
-      /** COMPLETAR en el archivo funth_s.c **/
+      /** Implementado en fun_s.c **/
       fin = calc_centroides (pal, cent, grupo, num_pal);
 
       iter ++;
@@ -149,7 +149,7 @@ int main (int argc, char *argv[])
     }
 
     // Validación de la clasificación y convergencia
-    /** COMPLETAR en el archivo funth_s.c **/
+    /** Implementado en fun_s.c **/
     cvi = validacion (pal, grupos, cent, compacidad);
 
     dif = cvi - cvi_ant;
@@ -176,17 +176,17 @@ int main (int argc, char *argv[])
   // =========================
 
   // Analisis de las areas de los grupos: medianas máximas, mínimas...
-  /** COMPLETAR en el archivo funth_s.c **/
+  /** Implementado en fun_s.c **/
   analizar_areas (grupos, area, dist_area);
 
   clock_gettime (CLOCK_MONOTONIC, &t5);
 
-  // Escribir los resultados en el archivo res.out
+  // Escribir los resultados en el archivo vecpal_s.out (res.out es la referencia)
   // ====================================================
 
-  f2 = fopen ("res.out", "w");
+  f2 = fopen ("vecpal_s.out", "w");
   if (f2 == NULL) {
-    printf ("Error al abrir el archivo res.out\n");
+    printf ("Error al abrir el archivo vecpal_s.out\n");
     exit (-1);
   }
 
@@ -242,7 +242,7 @@ int main (int argc, char *argv[])
   printf ("\n   T_areas:         %7.3f s", t_areas);
   printf ("\n   T_escritura:     %7.3f s", t_escritura);
   printf ("\n   ===============================");
-  printf ("\n   T_TOTAL:         %7.3f s\n\n", t_lectura + t_clasificacion + t_areas + t_escritura);
+  printf ("\n   T_TOTAL:         %7.3f s\n\n", t_lectura + t_clasificacion + t_med + t_areas + t_escritura);
 
   // Escribir algunos resultados en pantalla
   // ========================================

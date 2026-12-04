@@ -5,50 +5,34 @@
     Rutinas utilizadas en el programa grupopal.c
 *****************************************************************************************/
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>      // DBL_MAX
 #include <string.h>
-#include <omp.h>
 
 #include "def_gp.h"   // definiciones de constantes y estructuras de datos
+#include "fun.h"      // prototipos: el compilador comprueba que coinciden con las definiciones
 
 
 /* 1 - Funci�n para calcular la distancia entre dos palabras
-       (distancia del coseno)
+       (distancia basada en la correlacion de Pearson: d = 1 - (r+1)/2)
 
        Entrada:  dos palabras de la variable DIMENSIONES (por referencia)
        Salida:   distancia (double)
 ******************************************************************************************/
 double dist_pal(float *pal1, float *pal2){
-    // POR HACER
-    // Calcular la distancia entre dos elementos (distancia de correlaci�n)
-    int i = 0; 
-    double mediaX = 0.0, mediaY = 0.0, distX = 0.0, distY = 0.0, num = 0.0, denX = 0.0, denY = 0.0;
-    double pearson, pearson_correlation, correlation_distance;
-
-    for (i = 0; i < DIMENSIONES; i++) { //"#define DIMENSIONES 50", por lo que con un for se puede hacer
-        mediaX += pal1[i];
-        mediaY += pal2[i];
-    }
-    mediaX = mediaX / DIMENSIONES;
-    mediaY = mediaY / DIMENSIONES;
-
+    int i;
+    double m1 = 0.0, m2 = 0.0, sxy = 0.0, sxx = 0.0, syy = 0.0, r;
+    for (i = 0; i < DIMENSIONES; i++) { m1 += pal1[i]; m2 += pal2[i]; }
+    m1 /= DIMENSIONES;  m2 /= DIMENSIONES;
     for (i = 0; i < DIMENSIONES; i++) {
-        distX = pal1[i] - mediaX; //xi-mediaX
-        distY = pal2[i] - mediaY; //yi-mediaY
-
-        num  += distX * distY; //numerador
-        denX += distX * distX; //denominadorX
-        denY += distY * distY; //denominadorY
+        double dx = pal1[i] - m1, dy = pal2[i] - m2;
+        sxy += dx*dy;  sxx += dx*dx;  syy += dy*dy;
     }
-    if (denX == 0.0 || denY == 0.0) return 0.5;
-
-    pearson = num/(sqrt(denX)*sqrt(denY));
-    pearson_correlation = (pearson + 1.0)/2.0; //rango 0-1
-    correlation_distance = 1.0 - pearson_correlation; //calcular distancia
-
-    return correlation_distance;
+    if (sxx == 0.0 || syy == 0.0) return 0.5;
+    r = sxy / (sqrt(sxx) * sqrt(syy));
+    return 1.0 - (r + 1.0) / 2.0;
 }
 
 
@@ -60,23 +44,21 @@ double dist_pal(float *pal1, float *pal2){
        Salida:   grupo   vector de tama�o EMAX, con el grupo correspondiente a cada palabra
 ******************************************************************************************/
 void grupo_cercano (int num_pal, float pal[][DIMENSIONES], float cent[][DIMENSIONES], int *grupo){
-    // POR HACER
-    // grupo: centroide m�s cercano a cada elemento; ese elemento es su �grupo�
-    int i, j, mejor_grupo;
-    double dist, min_dist;
+    int i, k, kmin;
+    double d, dmin;
 
+    // grupo: centroide mas cercano a cada elemento; ese elemento es su "grupo"
     for (i = 0; i < num_pal; i++) {
-        min_dist = dist_pal(pal[i], cent[0]); //minimo provisional
-        mejor_grupo = 0; //inicializo a 0 por cada i
-
-        for (j = 1; j < num_clusters; j++) {
-            dist = dist_pal(pal[i], cent[j]); //dist actual
-            if (dist < min_dist) {
-                min_dist = dist;
-                mejor_grupo = j; //asigno el mejor de j
+        dmin = DBL_MAX;
+        kmin = 0;
+        for (k = 0; k < num_clusters; k++) {
+            d = dist_pal(pal[i], cent[k]);
+            if (d < dmin) {
+                dmin = d;
+                kmin = k;
             }
         }
-        grupo[i] = mejor_grupo; //asigno el mejor de los mejores
+        grupo[i] = kmin;
     }
 }
 
@@ -91,53 +73,40 @@ void grupo_cercano (int num_pal, float pal[][DIMENSIONES], float cent[][DIMENSIO
                  compacidad    compacidad de los grupos
 ******************************************************************************************/
 double validacion (float pal[][DIMENSIONES], struct cluster *grupos, float cent[][DIMENSIONES], float *compacidad){
-  // POR HACER
-  // Calcular la compacidad de los grupos: la distancia m�xima entre sus miembros
-  // Calcular la dispersi�n de los grupos: para todos los elementos de cada grupo, calcular la distancia m�nima a los centroides de los dem�s grupos y, despu�s, el m�nimo de esas distancias.
-  // Calcular el �ndice CVI
+int    i, j, k, l, n;
+  double d, dmax, sep_min, comp_max;
 
-    int g, a, b, c;
-    int idx_a, idx_b;
-    double d, max_comp_grupo, min_sep, max_comp_global;
+  // 1. Compacidad de cada grupo: la distancia maxima entre dos de sus miembros
+  //    (no se compara un elemento consigo mismo; d(a,b) = d(b,a), basta con j > i)
+  comp_max = 0.0;
+  for (k = 0; k < num_clusters; k++) {
+    n = grupos[k].num;
+    dmax = 0.0;
+    for (i = 0; i < n - 1; i++)
+      for (j = i + 1; j < n; j++) {
+        d = dist_pal(pal[grupos[k].elem[i]], pal[grupos[k].elem[j]]);
+        if (d > dmax) dmax = d;
+      }
+    compacidad[k] = (float) dmax;
+    if (dmax > comp_max) comp_max = dmax;
+  }
 
-    min_sep = DBL_MAX; //minima distancia (double max)
-    max_comp_global = 0.0; //maxima compacidad
+  // 2. Separacion: para todos los elementos de cada grupo k, la distancia minima
+  //    a los centroides de los demas grupos activos (l != k y grupos[l].num > 0)
+  sep_min = DBL_MAX;
+  for (k = 0; k < num_clusters; k++)
+    for (i = 0; i < grupos[k].num; i++)
+      for (l = 0; l < num_clusters; l++) {
+        if (l == k || grupos[l].num == 0) continue;   // <-- L�NEA MODIFICADA
+        d = dist_pal(pal[grupos[k].elem[i]], cent[l]);
+        if (d < sep_min) sep_min = d;
+      }
 
-    //recorre cada grupo(g) y compara todas las parejas distintas de palabras dentro de el (a y b), para quedarse con la distancia maxima
-    for (g = 0; g < num_clusters; g++) {
-        max_comp_grupo = 0.0; //inicializo compacidad del grupo g a 0
-        for (a = 0; a < grupos[g].num; a++) {
-            idx_a = grupos[g].elem[a]; //indice real de la palabra a en pal
-            for (b = a + 1; b < grupos[g].num; b++) {
-                idx_b = grupos[g].elem[b]; //indice real de la palabra b en pal (que es distinta de a y sin repetir pareja)
-                d = dist_pal(pal[idx_a], pal[idx_b]); //distancia entre miembros del mismo grupo
-                if (d > max_comp_grupo) {
-                    max_comp_grupo = d; //actualizo distancia maxima
-                }
-            }
-
-            // recorre cada grupo(g) para quedarse con la distancia minima global
-            for (c = 0; c < num_clusters; c++) {
-                if (c != g) { //evito compararlo con su mismo grupo(g)
-                    d = dist_pal(pal[idx_a], cent[c]); //distancia palabra a centroide de otro grupo
-                    if (d < min_sep) {
-                        min_sep = d; //minimo global de las distancias
-                    }
-                }
-            }
-        }
-
-        compacidad[g] = (float)max_comp_grupo;
-        if (max_comp_grupo > max_comp_global) {
-            max_comp_global = max_comp_grupo;
-        }
-    }
-
-    if (max_comp_global == 0.0) {
-        return 0.0;
-    }
-    return min_sep / max_comp_global; //indice CVI (separacion minima / compacidad maxima)
+  // 3. Indice CVI (Dunn): separacion minima / compacidad maxima
+  if (comp_max == 0.0 || sep_min == DBL_MAX) return 0.0;
+  return sep_min / comp_max;
 }
+
 
 /* 4 - Funci�n para analizar las areas
 
@@ -145,62 +114,59 @@ double validacion (float pal[][DIMENSIONES], struct cluster *grupos, float cent[
                  area     informaci�n sobre las areas (EMAX x TEMAS)
        Salida:   dist_area an�lisis de las areas: medianas m�ximas y m�nimas, y sus grupos
 ******************************************************************************************/
-
-int cmp_float(const void *a, const void *b) {
-    float fa = *(const float *)a;
-    float fb = *(const float *)b;
-    return (fa > fb) - (fa < fb);
-}
 void analizar_areas (struct cluster *grupos, float area[][TEMAS], struct analisis *dist_area){
-  // POR HACER
   // Procesar la informaci�n de las areas UNESCO entre los miembros de cada grupo:
   //   Mediana de las medidas de pertenencia a cada �rea UNESCO.
   //   Para cada c�digo UNESCO, encontrar las medianas m�xima y m�nima, e identificar el grupo correspondiente.
-    
-    int t, k, i;
 
-    for (t = 0; t < TEMAS; t++) {
-        float max_val = -1.0f;
-        float min_val = 2.0f;
-        int max_grupo = -1;
-        int min_grupo = -1;
+  int    t, k, i, j, n, n_max;
+  float  *valores, temp, mediana;
 
-        for (k = 0; k < num_clusters; k++) {
-            int n_elem = grupos[k].num;
-            if (n_elem == 0) continue; // Evitar grupos vacíos
+  // Vector auxiliar del tamano del grupo mas grande (se reserva una sola vez)
+  n_max = 0;
+  for (k = 0; k < num_clusters; k++)
+    if (grupos[k].num > n_max) n_max = grupos[k].num;
+  valores = (float *) malloc((n_max > 0 ? n_max : 1) * sizeof(float));
+  if (valores == NULL) {
+    fprintf(stderr, "Error: no hay memoria en analizar_areas\n");
+    exit(-1);
+  }
 
-            float *valores = (float *)malloc(n_elem * sizeof(float));
+  for (t = 0; t < TEMAS; t++) {
+    dist_area[t].mmax = -FLT_MAX;  dist_area[t].grupo_max = -1;
+    dist_area[t].mmin =  FLT_MAX;  dist_area[t].grupo_min = -1;
 
-            // Extraer los valores del tema 't' para todas las palabras del grupo 'k'
-            for (i = 0; i < n_elem; i++) {
-                int idx_palabra = grupos[k].elem[i];
-                valores[i] = area[idx_palabra][t];
-            }
+    for (k = 0; k < num_clusters; k++) {
+      n = grupos[k].num;
+      if (n == 0) continue;                       // grupo vacio: no tiene mediana
 
-            // Ordenar los valores de menor a mayor
-            qsort(valores, n_elem, sizeof(float), cmp_float);
+      // Valores del area t de las palabras del grupo k
+      for (i = 0; i < n; i++)
+        valores[i] = area[grupos[k].elem[i]][t];
 
-            // Calcular la mediana según la especificación del enunciado (posición n_elem / 2)
-            float mediana = valores[n_elem / 2];
-            free(valores);
+      // Ordenacion (burbuja)
+      for (i = 0; i < n - 1; i++)
+        for (j = 0; j < n - i - 1; j++)
+          if (valores[j] > valores[j + 1]) {
+            temp = valores[j];
+            valores[j] = valores[j + 1];
+            valores[j + 1] = temp;
+          }
 
-            // Actualizar máximo y mínimo para el área 't'
-            if (mediana > max_val) {
-                max_val = mediana;
-                max_grupo = k;
-            }
-            if (mediana < min_val) {
-                min_val = mediana;
-                min_grupo = k;
-            }
-        }
+      mediana = valores[n / 2];
 
-        // Guardar resultados en la estructura de salida
-        dist_area[t].mmax = max_val;
-        dist_area[t].grupo_max = max_grupo;
-        dist_area[t].mmin = min_val;
-        dist_area[t].grupo_min = min_grupo;
+      // Mediana maxima y minima del area t, y su grupo
+      if (mediana > dist_area[t].mmax) {
+        dist_area[t].mmax = mediana;
+        dist_area[t].grupo_max = k;
+      }
+      if (mediana < dist_area[t].mmin) {
+        dist_area[t].mmin = mediana;
+        dist_area[t].grupo_min = k;
+      }
     }
+  }
+  free(valores);
 }
 
 
@@ -272,6 +238,7 @@ void calcular_medoides(float pal[][DIMENSIONES], struct cluster *grupos, struct 
         }
     }
 }
+
 
 
 /* 6 - Valores iniciales de los centroides
